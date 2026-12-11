@@ -1,0 +1,5 @@
+# Synthetic example term list
+hypertension
+aspirin
+CT scan
+HbA1c

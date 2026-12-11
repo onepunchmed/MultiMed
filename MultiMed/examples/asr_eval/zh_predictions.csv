@@ -1,0 +1,4 @@
+ID,Original Text,Prediction
+sentence_1,病人有高血壓，每天服用阿斯匹靈。,病人有高血压每天服用阿斯匹林
+sentence_2,建議安排 CT 檢查。,建议安排CT检查
+sentence_3,糖尿病患者要注意血糖。,糖尿病患者要注意血糖

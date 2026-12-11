@@ -1,0 +1,4 @@
+ID,Original Text,Prediction
+sentence_1,"The patient has hypertension and takes aspirin daily.","the patient has hyper tension and takes aspirin daily"
+sentence_2,"Order a CT scan of the chest.","order a city scan of the chest"
+sentence_3,"Check HbA1c for diabetes follow-up.","check hba1c for diabetes follow up"
