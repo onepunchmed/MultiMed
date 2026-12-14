@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import string
 import torch
 import pandas as pd
@@ -12,6 +13,19 @@ device = "cuda:0" if torch.cuda.is_available() else "cpu"
 torch_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
 
 language = 'English'
+
+# Whisper language codes for the MultiMed subsets. The decoder prompt must use
+# the code of the language being evaluated; forcing "en" for every subset makes
+# Whisper transcribe (or translate) into English.
+WHISPER_LANGUAGE_CODES = {
+    'English': 'en',
+    'Vietnamese': 'vi',
+    'German': 'de',
+    'French': 'fr',
+    'Chinese': 'zh',
+}
+if language not in WHISPER_LANGUAGE_CODES:
+    raise ValueError(f"Unknown language {language!r}; expected one of {sorted(WHISPER_LANGUAGE_CODES)}")
 temp_ckpt_folder = 'whisper/temp'
 ckpt_dir = f'whisper-small-english/checkpoint-4000*'
 
@@ -23,7 +37,13 @@ files_to_copy = [
     "special_tokens_map.json", "generation_config.json", "tokenizer_config.json",
     "merges.txt", "vocab.json", "config.json", "model.safetensors", "training_args.bin"
 ]
-os.system(f"cp {' '.join([f'{ckpt_dir_parent}/{file}' for file in files_to_copy])} {temp_ckpt_folder}")
+# shutil instead of `cp` so this also works on Windows.
+for file in files_to_copy:
+    src = os.path.join(ckpt_dir_parent, file)
+    if os.path.exists(src):
+        shutil.copy2(src, temp_ckpt_folder)
+    else:
+        print(f"Warning: {src} not found, skipping")
 model_id = temp_ckpt_folder
 
 model = AutoModelForSpeechSeq2Seq.from_pretrained(
@@ -31,7 +51,7 @@ model = AutoModelForSpeechSeq2Seq.from_pretrained(
 ).to(device)
 
 processor = AutoProcessor.from_pretrained(model_id)
-forced_decoder_ids = processor.get_decoder_prompt_ids(language="en", task="transcribe")
+forced_decoder_ids = processor.get_decoder_prompt_ids(language=WHISPER_LANGUAGE_CODES[language], task="transcribe")
 
 pipe = pipeline(
     "automatic-speech-recognition",
@@ -73,6 +93,7 @@ def infer_and_save_to_csv(dataset):
     })
     
     output_file = f"Whisper-small/Test/{language}_predictions.csv"
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
     df.to_csv(output_file, index=False)
     print(f"Predictions and corresponding texts saved to {output_file}")
     
